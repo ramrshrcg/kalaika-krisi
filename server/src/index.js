@@ -1,13 +1,11 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { seedDatabase } from "./db.js";
+import { initDatabase, seedDatabase } from "./db.js";
 import authRoutes from "./routes/auth.js";
 import productRoutes from "./routes/products.js";
 import orderRoutes from "./routes/orders.js";
 import inquiryRoutes from "./routes/inquiries.js";
-
-seedDatabase();
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
@@ -64,7 +62,17 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = Number(process.env.PORT) || 4000;
-app.listen(PORT, () => {
-  console.log(`[kalika-krishi-api] listening on http://localhost:${PORT}`);
-  console.log(`[kalika-krishi-api] allowed origins: ${allowedOrigins.join(", ")}`);
-});
+
+// Initialise the database (schema + seed) before accepting requests.
+initDatabase()
+  .then(() => seedDatabase())
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`[kalika-krishi-api] listening on http://localhost:${PORT}`);
+      console.log(`[kalika-krishi-api] allowed origins: ${allowedOrigins.join(", ")}`);
+    });
+  })
+  .catch((err) => {
+    console.error("[kalika-krishi-api] failed to start:", err);
+    process.exit(1);
+  });

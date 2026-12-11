@@ -6,29 +6,32 @@
 # connected branch. Values marked `sync: false` are secrets you fill in once in
 # the dashboard (they are never stored in git).
 
+# Free managed Postgres (data persists across deploys/restarts).
+databases:
+  - name: kalika-krishi-db
+    plan: free
+    databaseName: kalika
+    user: kalika
+
 services:
   # ---------------------------------------------------------------------------
-  # Backend API — Node + Express + SQLite
+  # Backend API — Node + Express (Postgres in prod, SQLite locally)
   # ---------------------------------------------------------------------------
   - type: web
     name: kalika-krishi-api
     runtime: node
     rootDir: server
-    # A persistent disk (below) requires a paid instance type. On the free
-    # plan there is no disk and the SQLite file resets on each deploy/restart,
-    # which would wipe accounts and orders — so use at least "starter" in prod.
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
-    disk:
-      name: kalika-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
-      - key: DB_PATH
-        value: /var/data/kalika.db
+      # When set, the API uses Postgres; without it, it falls back to SQLite.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kalika-krishi-db
+          property: connectionString
       - key: CORS_ORIGIN
         value: https://www.kalikakrishi.com.np,https://kalikakrishi.com.np
       # Staff accounts are seeded from these on first boot — set a STRONG

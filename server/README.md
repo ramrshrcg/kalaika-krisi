@@ -1,17 +1,19 @@
 # Kalika Krishi — Backend API
 
-Node + Express + SQLite API for the Kalika Krishi website. Requires **Node 22+**
-(uses the built-in `node:sqlite`, so there are no native build steps).
+Node + Express API for the Kalika Krishi website. Uses **Postgres** when
+`DATABASE_URL` is set (production), and falls back to the built-in `node:sqlite`
+locally (no setup, no native build steps). Requires **Node 22+**.
 
 ```bash
 npm install
 cp .env.example .env    # edit values, especially passwords + WhatsApp number
-npm run dev             # http://localhost:4000
+npm run dev             # http://localhost:4000  (SQLite, unless DATABASE_URL is set)
 ```
 
-The database (SQLite) is created and seeded automatically on first run at the
-path in `DB_PATH` (default `./data/kalika.db`): 6 starter products plus the admin
-and seller accounts from `.env`.
+The schema is created and seeded automatically on first run — 29 products plus
+the admin/seller accounts from `.env`. Locally the SQLite file lives at `DB_PATH`
+(default `./data/kalika.db`); in production the data lives in Postgres. See
+[`../DEPLOY.md`](../DEPLOY.md) for hosting on Render.
 
 ## Endpoints
 

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { requireAuth } from "../auth.js";
+import { ah } from "../http.js";
 
 const router = Router();
 
@@ -34,75 +35,97 @@ function cleanInput(body) {
 
 // GET /api/products          -> public, active products only
 // GET /api/products?all=1    -> staff, all products (requires auth)
-router.get("/", (req, res) => {
-  if (req.query.all === "1") {
-    const header = req.headers.authorization || "";
-    if (!header.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Unauthorized." });
+router.get(
+  "/",
+  ah(async (req, res) => {
+    if (req.query.all === "1") {
+      const header = req.headers.authorization || "";
+      if (!header.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "Unauthorized." });
+      }
+      const token = header.slice(7);
+      const session = await db.get(
+        'SELECT "userId", "expiresAt" FROM sessions WHERE token = ?',
+        token
+      );
+      if (!session || Number(session.expiresAt) < Date.now()) {
+        return res.status(401).json({ error: "Unauthorized." });
+      }
+      const rows = await db.all("SELECT * FROM products ORDER BY id DESC");
+      return res.json(rows.map(serialize));
     }
-    // Lightweight guard; requireAuth is applied on mutating routes.
-    const token = header.slice(7);
-    const session = db.prepare("SELECT userId, expiresAt FROM sessions WHERE token = ?").get(token);
-    if (!session || session.expiresAt < Date.now()) {
-      return res.status(401).json({ error: "Unauthorized." });
-    }
-    const rows = db.prepare("SELECT * FROM products ORDER BY id DESC").all();
-    return res.json(rows.map(serialize));
-  }
-  const rows = db
-    .prepare("SELECT * FROM products WHERE active = 1 ORDER BY id ASC")
-    .all();
-  res.json(rows.map(serialize));
-});
+    const rows = await db.all("SELECT * FROM products WHERE active = 1 ORDER BY id ASC");
+    res.json(rows.map(serialize));
+  })
+);
 
 // GET /api/products/:id
-router.get("/:id", (req, res) => {
-  const row = db.prepare("SELECT * FROM products WHERE id = ?").get(Number(req.params.id));
-  if (!row) return res.status(404).json({ error: "Product not found." });
-  res.json(serialize(row));
-});
+router.get(
+  "/:id",
+  ah(async (req, res) => {
+    const row = await db.get("SELECT * FROM products WHERE id = ?", Number(req.params.id));
+    if (!row) return res.status(404).json({ error: "Product not found." });
+    res.json(serialize(row));
+  })
+);
 
 // POST /api/products   (staff)
-router.post("/", requireAuth, (req, res) => {
-  const p = cleanInput(req.body);
-  if (!p.name || p.price <= 0) {
-    return res.status(400).json({ error: "Name and a valid price are required." });
-  }
-  const info = db
-    .prepare(
+router.post(
+  "/",
+  requireAuth,
+  ah(async (req, res) => {
+    const p = cleanInput(req.body);
+    if (!p.name || p.price <= 0) {
+      return res.status(400).json({ error: "Name and a valid price are required." });
+    }
+    const row = await db.get(
       `INSERT INTO products
-        (name, price, unit, image, category, tag, isCatchWeight, estimatedWeight, uin, description, stock, active)
+        (name, price, unit, image, category, tag, "isCatchWeight", "estimatedWeight", uin, description, stock, active)
        VALUES
-        (@name, @price, @unit, @image, @category, @tag, @isCatchWeight, @estimatedWeight, @uin, @description, @stock, @active)`
-    )
-    .run(p);
-  const row = db.prepare("SELECT * FROM products WHERE id = ?").get(info.lastInsertRowid);
-  res.status(201).json(serialize(row));
-});
+        (@name, @price, @unit, @image, @category, @tag, @isCatchWeight, @estimatedWeight, @uin, @description, @stock, @active)
+       RETURNING *`,
+      p
+    );
+    res.status(201).json(serialize(row));
+  })
+);
 
 // PUT /api/products/:id   (staff)
-router.put("/:id", requireAuth, (req, res) => {
-  const id = Number(req.params.id);
-  const existing = db.prepare("SELECT * FROM products WHERE id = ?").get(id);
-  if (!existing) return res.status(404).json({ error: "Product not found." });
-  const p = cleanInput({ ...existing, isCatchWeight: !!existing.isCatchWeight, active: !!existing.active, ...req.body });
-  db.prepare(
-    `UPDATE products SET
-       name=@name, price=@price, unit=@unit, image=@image, category=@category,
-       tag=@tag, isCatchWeight=@isCatchWeight, estimatedWeight=@estimatedWeight,
-       uin=@uin, description=@description, stock=@stock, active=@active
-     WHERE id=@id`
-  ).run({ ...p, id });
-  const row = db.prepare("SELECT * FROM products WHERE id = ?").get(id);
-  res.json(serialize(row));
-});
+router.put(
+  "/:id",
+  requireAuth,
+  ah(async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await db.get("SELECT * FROM products WHERE id = ?", id);
+    if (!existing) return res.status(404).json({ error: "Product not found." });
+    const p = cleanInput({
+      ...existing,
+      isCatchWeight: !!existing.isCatchWeight,
+      active: !!existing.active,
+      ...req.body,
+    });
+    const row = await db.get(
+      `UPDATE products SET
+         name=@name, price=@price, unit=@unit, image=@image, category=@category,
+         tag=@tag, "isCatchWeight"=@isCatchWeight, "estimatedWeight"=@estimatedWeight,
+         uin=@uin, description=@description, stock=@stock, active=@active
+       WHERE id=@id RETURNING *`,
+      { ...p, id }
+    );
+    res.json(serialize(row));
+  })
+);
 
 // DELETE /api/products/:id   (staff)
-router.delete("/:id", requireAuth, (req, res) => {
-  const id = Number(req.params.id);
-  const info = db.prepare("DELETE FROM products WHERE id = ?").run(id);
-  if (info.changes === 0) return res.status(404).json({ error: "Product not found." });
-  res.json({ ok: true });
-});
+router.delete(
+  "/:id",
+  requireAuth,
+  ah(async (req, res) => {
+    const id = Number(req.params.id);
+    const info = await db.run("DELETE FROM products WHERE id = ?", id);
+    if (info.changes === 0) return res.status(404).json({ error: "Product not found." });
+    res.json({ ok: true });
+  })
+);
 
 export default router;

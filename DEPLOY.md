@@ -10,7 +10,12 @@ There are two pieces:
 | Piece | What it is | Where it runs |
 | --- | --- | --- |
 | **Frontend** (`/`) | Vite static build (`dist/`) | Render **Static Site** (free) |
-| **Backend** (`/server`) | Node + Express + SQLite API | Render **Web Service** (needs a paid plan for a disk) |
+| **Backend** (`/server`) | Node + Express API | Render **Web Service** (free) |
+| **Database** | Postgres (persists data) | Render **Postgres** (free tier) |
+
+> The API uses **Postgres** in production (via `DATABASE_URL`) and falls back to
+> a local **SQLite** file when that variable is absent — so local development
+> needs no database setup.
 
 ---
 
@@ -19,7 +24,9 @@ There are two pieces:
 The repo now contains **`render.yaml`**, which describes both services.
 
 1. In Render: **New + → Blueprint**, pick the `kalaika-krisi` repo, confirm the
-   branch is `main`. Render reads `render.yaml` and creates **both** services.
+   branch is `main`. Render reads `render.yaml` and creates the **Postgres
+   database, the API service and the static site** (and wires `DATABASE_URL`
+   automatically).
 2. When prompted, fill in the secret env vars (they are **not** in git):
    - **API service** (`kalika-krishi-api`):
      - `ADMIN_EMAIL` — your admin login email
@@ -55,13 +62,15 @@ The repo now contains **`render.yaml`**, which describes both services.
 > committed folder. If your site was set to publish a committed `dist/`, switch
 > it to the Build Command above or it will serve nothing.
 
+**Database (new Postgres):**
+- Render → **New + → Postgres** → free plan. Copy its **Internal Database URL**.
+
 **Backend (new Web Service):**
 - **Root Directory:** `server`
 - **Build Command:** `npm install`
 - **Start Command:** `npm start`
 - **Health Check Path:** `/api/health`
-- **Disk:** mount a 1 GB disk at `/var/data` (needs the Starter plan or higher)
-- **Environment:** `DB_PATH=/var/data/kalika.db`,
+- **Environment:** `DATABASE_URL=<the Internal Database URL>`,
   `CORS_ORIGIN=https://www.kalikakrishi.com.np,https://kalikakrishi.com.np`,
   and the `ADMIN_*` / `SELLER_*` / `FARM_*` secrets listed above.
 
@@ -93,13 +102,13 @@ Log in at `https://www.kalikakrishi.com.np/login`.
 
 ---
 
-## Important: SQLite persistence
+## Database notes
 
-SQLite stores everything in one file. On Render that file survives only on a
-**persistent disk** (paid plans). On the free plan the disk is ephemeral, so
-**accounts and orders would be lost on every deploy/restart.** Options:
-
-- **Now:** use the Starter plan with the 1 GB disk in `render.yaml` (simple,
-  cheap, keeps the current code).
-- **Later (free, more scalable):** migrate the backend to **Render Postgres**
-  (free tier). That's a code change — say the word and I'll do it.
+- Data lives in **Render Postgres**, so it persists across deploys and restarts.
+- Render's **free Postgres** has usage/time limits (check Render's current
+  terms) — upgrading to a paid instance later is inexpensive and seamless.
+- The **free web service** spins down after ~15 minutes of inactivity, so the
+  first request after idle is slow (cold start). A paid instance avoids this.
+- Locally you need nothing: without `DATABASE_URL` the API uses a SQLite file in
+  `server/data/`. To test against Postgres locally, set `DATABASE_URL` to any
+  Postgres connection string before `npm start`.

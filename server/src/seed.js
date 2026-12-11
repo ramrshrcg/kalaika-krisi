@@ -1,7 +1,9 @@
 // Standalone seeding: `npm run seed`
 // Safe to run repeatedly — it only inserts what is missing.
 import "dotenv/config";
-import { seedDatabase } from "./db.js";
+import { initDatabase, seedDatabase } from "./db.js";
 
-seedDatabase();
+await initDatabase();
+await seedDatabase();
 console.log("[seed] Done.");
+process.exit(0);
