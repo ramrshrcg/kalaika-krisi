@@ -79,6 +79,19 @@ db.exec(`
   );
 `);
 
+// -- Lightweight migrations --------------------------------------------------
+// CREATE TABLE IF NOT EXISTS never alters an existing table, so add newer
+// columns here. Table/column names are hard-coded literals (never user input).
+function ensureColumn(table, column, ddl) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+  }
+}
+ensureColumn("users", "phone", "phone TEXT NOT NULL DEFAULT ''");
+ensureColumn("users", "address", "address TEXT NOT NULL DEFAULT ''");
+ensureColumn("orders", "userId", "userId INTEGER");
+
 // -- First-run seeding -------------------------------------------------------
 
 function seedProducts() {

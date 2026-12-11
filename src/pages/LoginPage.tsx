@@ -9,13 +9,16 @@ import { Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 export default function LoginPage() {
-    const { login, isAuthenticated, loading } = useAuth();
+    const { login, isAuthenticated, loading, role } = useAuth();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
-    if (!loading && isAuthenticated) return <Navigate to="/dashboard" replace />;
+    if (!loading && isAuthenticated) {
+        const to = role === "admin" ? "/dashboard" : role === "seller" ? "/inventory" : "/account";
+        return <Navigate to={to} replace />;
+    }
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -52,8 +55,8 @@ export default function LoginPage() {
                             <div className="w-12 h-12 bg-primary-50 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-2">
                                 <Lock className="w-5 h-5" />
                             </div>
-                            <CardTitle className="text-2xl font-bold">Staff sign in</CardTitle>
-                            <p className="text-sm text-slate-500">Farm team access — manage products, orders &amp; messages.</p>
+                            <CardTitle className="text-2xl font-bold">Sign in</CardTitle>
+                            <p className="text-sm text-slate-500">Welcome back — sign in to your Kalika Krishi account.</p>
                         </CardHeader>
                         <CardContent>
                             <form onSubmit={handleLogin} className="space-y-5">
@@ -103,8 +106,14 @@ export default function LoginPage() {
                                 </Button>
                             </form>
 
-                            <p className="text-center text-xs text-slate-400 mt-6">
-                                Looking to buy? <Link to="/market" className="font-semibold text-primary-600 hover:text-primary-500">Browse the shop →</Link>
+                            <p className="text-center text-sm text-slate-500 mt-6">
+                                New here?{" "}
+                                <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-500">
+                                    Create an account
+                                </Link>
+                            </p>
+                            <p className="text-center text-xs text-slate-400 mt-2">
+                                Just browsing? <Link to="/market" className="font-semibold text-slate-500 hover:text-primary-600">Continue to the shop →</Link>
                             </p>
                         </CardContent>
                     </Card>

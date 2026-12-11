@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "../db.js";
-import { requireAuth } from "../auth.js";
+import { requireAuth, optionalAuth } from "../auth.js";
 
 const router = Router();
 
@@ -22,8 +22,8 @@ function makeReference() {
   return `ORD-${n}`;
 }
 
-// POST /api/orders   (public) -> records an order request
-router.post("/", (req, res) => {
+// POST /api/orders   (public; links to the account when logged in)
+router.post("/", optionalAuth, (req, res) => {
   const customerName = String(req.body.customerName || "").trim();
   const phone = String(req.body.phone || "").trim();
   const address = String(req.body.address || "").trim();
@@ -59,10 +59,11 @@ router.post("/", (req, res) => {
     reference = makeReference();
   }
 
+  const userId = req.user ? req.user.id : null;
   const info = db
     .prepare(
-      `INSERT INTO orders (reference, customerName, phone, address, note, items, total, channel)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO orders (reference, customerName, phone, address, note, items, total, channel, userId)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       reference,
@@ -72,7 +73,8 @@ router.post("/", (req, res) => {
       note,
       JSON.stringify(safeItems),
       total,
-      channel
+      channel,
+      userId
     );
 
   const row = db.prepare("SELECT * FROM orders WHERE id = ?").get(info.lastInsertRowid);
@@ -108,6 +110,14 @@ router.get("/stats", requireAuth, (req, res) => {
     .all();
 
   res.json({ total, newCount, delivered, revenue, products, inquiries, byCategory });
+});
+
+// GET /api/orders/mine   (any logged-in user) -> that account's own orders
+router.get("/mine", requireAuth, (req, res) => {
+  const rows = db
+    .prepare("SELECT * FROM orders WHERE userId = ? ORDER BY id DESC")
+    .all(req.user.id);
+  res.json(rows.map(serialize));
 });
 
 // GET /api/orders/track?reference=&phone=   (public)

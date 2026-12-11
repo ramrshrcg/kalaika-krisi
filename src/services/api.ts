@@ -65,11 +65,15 @@ export interface Inquiry {
   createdAt: string;
 }
 
+// Any authenticated account (staff or customer). Kept the name StaffUser for
+// backwards-compatibility with existing imports.
 export interface StaffUser {
   id: number;
   name: string;
   email: string;
-  role: "admin" | "seller";
+  role: "admin" | "seller" | "customer";
+  phone?: string;
+  address?: string;
 }
 
 export interface DashboardStats {
@@ -137,6 +141,7 @@ export const api = {
   }) =>
     request<Order>("/api/orders", {
       method: "POST",
+      auth: true, // links the order to the account when a customer is logged in
       body: JSON.stringify(payload),
     }),
   trackOrder: (reference: string, phone: string) =>
@@ -166,6 +171,24 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    address?: string;
+  }) =>
+    request<{ token: string; user: StaffUser }>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateProfile: (payload: { name?: string; phone?: string; address?: string }) =>
+    request<{ user: StaffUser }>("/api/auth/profile", {
+      method: "PUT",
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+  myOrders: () => request<Order[]>("/api/orders/mine", { auth: true }),
   me: () => request<{ user: StaffUser }>("/api/auth/me", { auth: true }),
   logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST", auth: true }),
   changePassword: (currentPassword: string, newPassword: string) =>

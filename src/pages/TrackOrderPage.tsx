@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { PackageSearch, Clock, CheckCircle2, Truck, XCircle, Search } from "lucide-react";
 import { api } from "@/services/api";
 import { formatRs } from "@/config";
+import { useAuth } from "@/hooks/useAuth";
 
 type Tracked = Awaited<ReturnType<typeof api.trackOrder>>;
 
@@ -16,11 +18,18 @@ const STEPS = [
 ];
 
 export default function TrackOrderPage() {
-    const [reference, setReference] = useState("");
+    const [searchParams] = useSearchParams();
+    const { user } = useAuth();
+    const [reference, setReference] = useState(searchParams.get("ref") || "");
     const [phone, setPhone] = useState("");
     const [order, setOrder] = useState<Tracked | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+
+    // Prefill the phone for signed-in customers (they still click Track).
+    useEffect(() => {
+        if (user?.phone) setPhone((p) => p || user.phone!);
+    }, [user]);
 
     const track = async (e: React.FormEvent) => {
         e.preventDefault();

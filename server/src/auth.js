@@ -32,21 +32,37 @@ function userForToken(token) {
     return null;
   }
   const user = db
-    .prepare("SELECT id, name, email, role FROM users WHERE id = ?")
+    .prepare("SELECT id, name, email, role, phone, address FROM users WHERE id = ?")
     .get(session.userId);
   return user || null;
 }
 
-// Express middleware: requires a valid staff session.
-export function requireAuth(req, res, next) {
+function tokenFromReq(req) {
   const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  return header.startsWith("Bearer ") ? header.slice(7) : null;
+}
+
+// Express middleware: requires a valid session (any role).
+export function requireAuth(req, res, next) {
+  const token = tokenFromReq(req);
   const user = userForToken(token);
   if (!user) {
     return res.status(401).json({ error: "Unauthorized. Please log in again." });
   }
   req.user = user;
   req.token = token;
+  next();
+}
+
+// Express middleware: attaches req.user if a valid token is present, but never
+// blocks the request. Use for endpoints that work for guests and logged-in users.
+export function optionalAuth(req, res, next) {
+  const token = tokenFromReq(req);
+  const user = userForToken(token);
+  if (user) {
+    req.user = user;
+    req.token = token;
+  }
   next();
 }
 

@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import AccountPage from "./pages/AccountPage";
 import CartPage from "./pages/CartPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import MarketPage from "./pages/MarketPage";
@@ -23,6 +25,7 @@ import { CartProvider } from "@/hooks/useCart";
 import { AuthProvider } from "@/hooks/useAuth";
 import { MainLayout } from "@/layouts/MainLayout";
 import { RequireStaff } from "@/components/RequireStaff";
+import { RequireCustomer } from "@/components/RequireCustomer";
 
 function App() {
     return (
@@ -45,8 +48,19 @@ function App() {
                                 <Route path="/privacy" element={<PrivacyPage />} />
                                 <Route path="/terms" element={<TermsPage />} />
 
-                                {/* Staff */}
+                                {/* Customer accounts */}
                                 <Route path="/login" element={<LoginPage />} />
+                                <Route path="/register" element={<RegisterPage />} />
+                                <Route
+                                    path="/account"
+                                    element={
+                                        <RequireCustomer>
+                                            <AccountPage />
+                                        </RequireCustomer>
+                                    }
+                                />
+
+                                {/* Staff */}
                                 <Route
                                     path="/dashboard"
                                     element={

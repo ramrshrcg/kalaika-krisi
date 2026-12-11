@@ -14,6 +14,7 @@ import {
     Phone,
     Menu,
     X,
+    User,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -29,7 +30,7 @@ const CUSTOMER_LINKS = [
 ];
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
-    const { role, isAuthenticated, user, logout } = useAuth();
+    const { role, isAuthenticated, isStaff, user, logout } = useAuth();
     const { cartCount } = useCart();
     const location = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -62,7 +63,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                     </Link>
 
                     {/* Desktop nav */}
-                    {!isAuthenticated ? (
+                    {!isStaff ? (
                         <nav className="hidden md:flex items-center gap-7">
                             {CUSTOMER_LINKS.map((l) => (
                                 <Link
@@ -94,7 +95,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
                     {/* Right actions */}
                     <div className="flex items-center gap-2 md:gap-3">
-                        {!isAuthenticated ? (
+                        {!isStaff ? (
                             <>
                                 <a href={telLink()} className="hidden lg:flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-primary-600">
                                     <Phone className="w-4 h-4" /> {FARM.phone}
@@ -109,9 +110,28 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                                         )}
                                     </Button>
                                 </Link>
-                                <Link to="/login" className="hidden md:block">
-                                    <Button variant="outline" size="sm">Staff Login</Button>
-                                </Link>
+                                {isAuthenticated ? (
+                                    <>
+                                        <Link to="/account" className="hidden md:block">
+                                            <Button variant="outline" size="sm" className="gap-1.5">
+                                                <User className="w-4 h-4" /> Account
+                                            </Button>
+                                        </Link>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={logout}
+                                            title="Log out"
+                                            className="hidden md:inline-flex text-slate-500 hover:text-red-600 hover:bg-red-50"
+                                        >
+                                            <LogOut className="h-4 w-4" />
+                                        </Button>
+                                    </>
+                                ) : (
+                                    <Link to="/login" className="hidden md:block">
+                                        <Button variant="outline" size="sm">Login</Button>
+                                    </Link>
+                                )}
                                 <button
                                     className="md:hidden p-2 text-slate-700"
                                     onClick={() => setMobileOpen((o) => !o)}
@@ -153,7 +173,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                 {/* Mobile menu */}
                 {mobileOpen && (
                     <div className="md:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-1">
-                        {(isAuthenticated ? staffLinks : CUSTOMER_LINKS).map((l: any) => (
+                        {(isStaff ? staffLinks : CUSTOMER_LINKS).map((l: any) => (
                             <Link
                                 key={l.to}
                                 to={l.to}
@@ -164,10 +184,21 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                                 {l.icon && <l.icon className="w-4 h-4" />} {l.label}
                             </Link>
                         ))}
-                        {!isAuthenticated && (
-                            <Link to="/login" className="flex items-center gap-2 px-3 py-2.5 rounded-lg font-semibold text-sm text-slate-700 hover:bg-slate-50">
-                                Staff Login
-                            </Link>
+                        {!isStaff && (
+                            isAuthenticated ? (
+                                <>
+                                    <Link to="/account" className="flex items-center gap-2 px-3 py-2.5 rounded-lg font-semibold text-sm text-slate-700 hover:bg-slate-50">
+                                        <User className="w-4 h-4" /> My account
+                                    </Link>
+                                    <button onClick={logout} className="w-full text-left flex items-center gap-2 px-3 py-2.5 rounded-lg font-semibold text-sm text-red-600 hover:bg-red-50">
+                                        <LogOut className="w-4 h-4" /> Log out
+                                    </button>
+                                </>
+                            ) : (
+                                <Link to="/login" className="flex items-center gap-2 px-3 py-2.5 rounded-lg font-semibold text-sm text-slate-700 hover:bg-slate-50">
+                                    <User className="w-4 h-4" /> Login / Register
+                                </Link>
+                            )
                         )}
                     </div>
                 )}
@@ -177,7 +208,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
             <main className="flex-1">{children}</main>
 
             {/* Floating WhatsApp chat (customer-facing pages only) */}
-            {!isAuthenticated && <WhatsAppButton />}
+            {!isStaff && <WhatsAppButton />}
 
             {/* Footer */}
             <footer className="border-t border-slate-200 bg-white pt-12 pb-8 mt-auto">

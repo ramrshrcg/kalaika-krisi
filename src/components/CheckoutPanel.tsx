@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Phone, MessageCircle, CheckCircle2 } from "lucide-react";
 import { FARM, telLink, formatRs } from "@/config";
 import { submitOrder, type CustomerDetails } from "@/services/order";
 import type { OrderItem } from "@/services/api";
 import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/hooks/useAuth";
 
 interface CheckoutPanelProps {
     items: OrderItem[];
@@ -18,6 +19,7 @@ interface CheckoutPanelProps {
 
 export function CheckoutPanel({ items, total, summaryLabel, onBack, onComplete }: CheckoutPanelProps) {
     const { addToast } = useToast();
+    const { user, isStaff } = useAuth();
     const [form, setForm] = useState<CustomerDetails>({
         customerName: "",
         phone: "",
@@ -26,6 +28,18 @@ export function CheckoutPanel({ items, total, summaryLabel, onBack, onComplete }
     });
     const [submitting, setSubmitting] = useState(false);
     const [placed, setPlaced] = useState<string | null>(null);
+
+    // Prefill the form from the signed-in customer's saved details (once).
+    useEffect(() => {
+        if (user && !isStaff) {
+            setForm((f) => ({
+                ...f,
+                customerName: f.customerName || user.name || "",
+                phone: f.phone || user.phone || "",
+                address: f.address || user.address || "",
+            }));
+        }
+    }, [user, isStaff]);
 
     const update = (key: keyof CustomerDetails) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [key]: e.target.value }));

@@ -4,17 +4,34 @@ import { createContext, useContext, useState, useEffect, ReactNode } from "react
 import { useNavigate } from "react-router-dom";
 import { api, getToken, setToken, clearToken, type StaffUser } from "@/services/api";
 
-// Only staff accounts authenticate now. Customers browse and order freely
-// (via WhatsApp / phone), so there is no "buyer" login.
-export type UserRole = "admin" | "seller";
+// Staff (admin/seller) manage the shop; customers have accounts for faster
+// checkout and order history.
+export type UserRole = "admin" | "seller" | "customer";
+
+interface RegisterInput {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    address?: string;
+}
 
 interface AuthContextType {
     user: StaffUser | null;
     role: UserRole | null;
     isAuthenticated: boolean;
+    isStaff: boolean;
     loading: boolean;
     login: (email: string, password: string) => Promise<StaffUser>;
+    register: (input: RegisterInput) => Promise<StaffUser>;
+    setUser: (user: StaffUser) => void;
     logout: () => void;
+}
+
+function landingFor(role: UserRole): string {
+    if (role === "admin") return "/dashboard";
+    if (role === "seller") return "/inventory";
+    return "/account";
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -42,16 +59,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { token, user } = await api.login(email, password);
         setToken(token);
         setUser(user);
-        if (user.role === "admin") navigate("/dashboard");
-        else navigate("/inventory");
+        navigate(landingFor(user.role));
         return user;
     };
+
+    const register = async (input: RegisterInput) => {
+        const { token, user } = await api.register(input);
+        setToken(token);
+        setUser(user);
+        navigate(landingFor(user.role));
+        return user;
+    };
+
+    const isStaff = user?.role === "admin" || user?.role === "seller";
 
     const logout = () => {
         api.logout().catch(() => {});
         clearToken();
+        const wasStaff = isStaff;
         setUser(null);
-        navigate("/login");
+        navigate(wasStaff ? "/login" : "/");
     };
 
     return (
@@ -60,8 +87,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 user,
                 role: user?.role ?? null,
                 isAuthenticated: !!user,
+                isStaff,
                 loading,
                 login,
+                register,
+                setUser,
                 logout,
             }}
         >
