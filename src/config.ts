@@ -11,7 +11,21 @@ export const FARM = {
   phone: (env.VITE_PHONE as string) || "+977 9800000000",
   email: (env.VITE_EMAIL as string) || "hello@kalikakrishi.com.np",
   address: (env.VITE_ADDRESS as string) || "Kalika Krishi Tatha Pashupanchi Farm, Nepal",
+  // Farm location on Google Maps.
+  lat: 28.0545306,
+  lng: 84.4534513,
+  mapsPlaceUrl: "https://maps.app.goo.gl/PcbHWUWGscKFsBQm6",
 };
+
+// "Get directions" deep link (opens the user's maps app to navigate here).
+export function mapsDirectionsLink(): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${FARM.lat},${FARM.lng}`;
+}
+
+// Embeddable map URL (no API key needed) for an <iframe>.
+export function mapsEmbedUrl(): string {
+  return `https://www.google.com/maps?q=${FARM.lat},${FARM.lng}&z=15&output=embed`;
+}
 
 // Builds a wa.me link that opens WhatsApp with a pre-filled message.
 export function whatsappLink(message: string): string {

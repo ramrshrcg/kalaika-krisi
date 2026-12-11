@@ -15,12 +15,13 @@ import {
     Menu,
     X,
     User,
+    MapPin,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { FARM, telLink } from "@/config";
+import { FARM, telLink, mapsDirectionsLink } from "@/config";
 
 const CUSTOMER_LINKS = [
     { to: "/market", label: "Shop" },
@@ -249,7 +250,11 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
                             <ul className="space-y-2 text-sm text-slate-500">
                                 <li><a href={telLink()} className="hover:text-primary-600">{FARM.phone}</a></li>
                                 <li><a href={`mailto:${FARM.email}`} className="hover:text-primary-600">{FARM.email}</a></li>
-                                <li className="text-slate-400">{FARM.address}</li>
+                                <li>
+                                    <a href={mapsDirectionsLink()} target="_blank" rel="noopener noreferrer" className="hover:text-primary-600 inline-flex items-start gap-1.5">
+                                        <MapPin className="w-4 h-4 shrink-0 mt-0.5" /> {FARM.address}
+                                    </a>
+                                </li>
                             </ul>
                         </div>
                     </div>

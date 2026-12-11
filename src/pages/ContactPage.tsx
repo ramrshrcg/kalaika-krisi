@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Phone, Mail, MapPin, MessageCircle, Send, CheckCircle2, Leaf } from "lucide-react";
-import { FARM, telLink, whatsappLink } from "@/config";
+import { Phone, Mail, MapPin, MessageCircle, Send, CheckCircle2, Leaf, Navigation } from "lucide-react";
+import { FARM, telLink, whatsappLink, mapsDirectionsLink, mapsEmbedUrl } from "@/config";
 import { api } from "@/services/api";
 import { useToast } from "@/hooks/useToast";
 
@@ -147,6 +147,11 @@ export default function ContactPage() {
                                 <MapPin className="w-5 h-5 shrink-0 mt-0.5 text-accent-500" />
                                 <p>{FARM.address}</p>
                             </div>
+                            <a href={mapsDirectionsLink()} target="_blank" rel="noopener noreferrer" className="mt-4 block">
+                                <Button variant="outline" className="w-full gap-2 bg-transparent text-white border-primary-700 hover:bg-primary-800">
+                                    <Navigation className="w-4 h-4 text-accent-500" /> Get Directions
+                                </Button>
+                            </a>
                             <div className="mt-6 pt-6 border-t border-primary-800">
                                 <p className="text-sm text-primary-200 mb-4">Prefer to chat? Order or ask questions on WhatsApp.</p>
                                 <a href={whatsappLink(`Hello ${FARM.name} 🌱, I have a question.`)} target="_blank" rel="noopener noreferrer">
@@ -163,6 +168,32 @@ export default function ContactPage() {
                                 <li className="flex justify-between"><span>Saturday</span><span className="font-medium">8:00 – 14:00</span></li>
                             </ul>
                         </div>
+                    </div>
+                </div>
+
+                {/* Map */}
+                <div className="mt-12">
+                    <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+                        <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                            <MapPin className="w-5 h-5 text-primary-600" /> Find us on the map
+                        </h3>
+                        <a href={mapsDirectionsLink()} target="_blank" rel="noopener noreferrer">
+                            <Button variant="outline" size="sm" className="gap-2">
+                                <Navigation className="w-4 h-4 text-primary-600" /> Get Directions
+                            </Button>
+                        </a>
+                    </div>
+                    <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-sm">
+                        <iframe
+                            title="Kalika Krishi farm location"
+                            src={mapsEmbedUrl()}
+                            width="100%"
+                            height="420"
+                            style={{ border: 0 }}
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                            allowFullScreen
+                        />
                     </div>
                 </div>
             </div>
