@@ -1,0 +1,80 @@
+# Render Blueprint — deploys both halves of Kalika Krishi.
+# Spec: https://render.com/docs/blueprint-spec
+#
+# In the Render dashboard: New + → "Blueprint" → pick this repo. Render reads
+# this file, creates both services, and auto-deploys them on every push to the
+# connected branch. Values marked `sync: false` are secrets you fill in once in
+# the dashboard (they are never stored in git).
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend API — Node + Express + SQLite
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: kalika-krishi-api
+    runtime: node
+    rootDir: server
+    # A persistent disk (below) requires a paid instance type. On the free
+    # plan there is no disk and the SQLite file resets on each deploy/restart,
+    # which would wipe accounts and orders — so use at least "starter" in prod.
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: kalika-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DB_PATH
+        value: /var/data/kalika.db
+      - key: CORS_ORIGIN
+        value: https://www.kalikakrishi.com.np,https://kalikakrishi.com.np
+      # Staff accounts are seeded from these on first boot — set a STRONG
+      # password. There is no default password.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SELLER_EMAIL
+        sync: false
+      - key: SELLER_PASSWORD
+        sync: false
+      # Shown to customers for WhatsApp / phone ordering.
+      - key: FARM_WHATSAPP
+        sync: false
+      - key: FARM_PHONE
+        sync: false
+
+  # ---------------------------------------------------------------------------
+  # Frontend — Vite static site
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: kalika-krishi-web
+    runtime: static
+    rootDir: .
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    autoDeploy: true
+    envVars:
+      # Points the built site at the API service above (host is injected by
+      # Render; the client adds https:// automatically).
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: kalika-krishi-api
+          property: host
+      - key: VITE_WHATSAPP
+        sync: false
+      - key: VITE_PHONE
+        sync: false
+      - key: VITE_EMAIL
+        sync: false
+      - key: VITE_ADDRESS
+        sync: false
+    # SPA fallback: every path serves index.html so client-side routes work.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
