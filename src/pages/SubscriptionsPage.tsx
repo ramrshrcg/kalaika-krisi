@@ -168,7 +168,7 @@ export default function SubscriptionsPage() {
                             <ShieldCheck className="w-8 h-8" />
                         </div>
                         <h3 className="text-xl font-bold text-slate-900 mb-3">Flexible & Secure</h3>
-                        <p className="text-slate-500">Pause your subscription during vacations easily through your buyer dashboard.</p>
+                        <p className="text-slate-500">Pause or adjust your box any time — just message us on WhatsApp before your next delivery.</p>
                     </div>
                 </div>
 

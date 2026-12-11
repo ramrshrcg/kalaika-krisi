@@ -1,225 +1,135 @@
-import { Users, ShoppingBag, Package, TrendingUp, DollarSign, Activity, FileText } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { useEffect, useState } from "react";
+import { ShoppingBag, Package, DollarSign, Inbox, Clock } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { Link } from "react-router-dom";
+import { api, type DashboardStats, type Order } from "@/services/api";
+import { useAuth } from "@/hooks/useAuth";
+import { formatRs } from "@/config";
 
-const SALES_DATA = [
-    { name: 'Jan', sales: 4000, users: 2400 },
-    { name: 'Feb', sales: 3000, users: 1398 },
-    { name: 'Mar', sales: 2000, users: 9800 },
-    { name: 'Apr', sales: 2780, users: 3908 },
-    { name: 'May', sales: 1890, users: 4800 },
-    { name: 'Jun', sales: 2390, users: 3800 },
-    { name: 'Jul', sales: 3490, users: 4300 },
-];
-
-const CATEGORY_DATA = [
-    { name: 'Produce', value: 400 },
-    { name: 'Livestock', value: 300 },
-    { name: 'Pantry', value: 300 },
-    { name: 'Dairy', value: 200 },
-];
+const BAR_COLORS = ["#16a34a", "#f59e0b", "#3b82f6", "#8b5cf6", "#ec4899"];
 
 export default function DashboardPage() {
+    const { user } = useAuth();
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [recent, setRecent] = useState<Order[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        Promise.all([api.stats(), api.listOrders()])
+            .then(([s, orders]) => {
+                setStats(s);
+                setRecent(orders.slice(0, 6));
+            })
+            .catch(() => {})
+            .finally(() => setLoading(false));
+    }, []);
+
+    const kpis = [
+        { label: "Total Revenue", value: stats ? formatRs(stats.revenue) : "—", icon: DollarSign, cls: "bg-primary-50 text-primary-600" },
+        { label: "Total Orders", value: stats?.total ?? "—", icon: ShoppingBag, cls: "bg-blue-50 text-blue-600" },
+        { label: "New Orders", value: stats?.newCount ?? "—", icon: Clock, cls: "bg-amber-50 text-amber-600" },
+        { label: "Active Products", value: stats?.products ?? "—", icon: Package, cls: "bg-purple-50 text-purple-600" },
+    ];
+
+    const fmtDate = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    const statusCls: Record<string, string> = {
+        new: "bg-amber-100 text-amber-700",
+        confirmed: "bg-blue-100 text-blue-700",
+        delivered: "bg-green-100 text-green-700",
+        cancelled: "bg-slate-100 text-slate-500",
+    };
+
     return (
         <div className="bg-slate-50 min-h-screen py-10">
             <div className="container mx-auto px-4 max-w-7xl">
                 <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <h1 className="text-3xl font-extrabold text-slate-900 mb-2">Admin Overlook</h1>
-                        <p className="text-slate-500">Platform metrics, user growth, and marketplace health overview.</p>
+                        <h1 className="text-3xl font-extrabold text-slate-900 mb-1">
+                            Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""} 👋
+                        </h1>
+                        <p className="text-slate-500">Here's how the farm shop is doing.</p>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm">
-                        Last 30 Days <span className="text-primary-600 ml-2">▼</span>
-                    </div>
+                    {stats && stats.inquiries > 0 && (
+                        <Link to="/inquiries" className="inline-flex items-center gap-2 bg-white border border-primary-200 text-primary-700 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm hover:bg-primary-50">
+                            <Inbox className="w-4 h-4" /> {stats.inquiries} new message{stats.inquiries === 1 ? "" : "s"}
+                        </Link>
+                    )}
                 </div>
 
-                {/* Top KPI Cards */}
+                {/* KPI cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-500">
-                            <DollarSign className="w-24 h-24 text-primary-600" />
-                        </div>
-                        <div className="relative z-10">
+                    {kpis.map((k) => (
+                        <div key={k.label} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                             <div className="flex items-center gap-3 mb-4">
-                                <div className="bg-primary-50 p-2.5 rounded-lg text-primary-600">
-                                    <TrendingUp className="w-5 h-5" />
-                                </div>
-                                <span className="font-semibold text-slate-600">Total Revenue</span>
+                                <div className={`p-2.5 rounded-lg ${k.cls}`}><k.icon className="w-5 h-5" /></div>
+                                <span className="font-semibold text-slate-600 text-sm">{k.label}</span>
                             </div>
-                            <div className="flex items-baseline gap-2 mb-2">
-                                <h3 className="text-3xl font-black text-slate-900">Rs. 1.2M</h3>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-sm font-medium text-green-600">
-                                <TrendingUp className="w-4 h-4" /> <span>+14.5% from last month</span>
-                            </div>
+                            <h3 className="text-3xl font-black text-slate-900">{loading ? "…" : k.value}</h3>
                         </div>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-500">
-                            <ShoppingBag className="w-24 h-24 text-blue-600" />
-                        </div>
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="bg-blue-50 p-2.5 rounded-lg text-blue-600">
-                                    <ShoppingBag className="w-5 h-5" />
-                                </div>
-                                <span className="font-semibold text-slate-600">Orders Processed</span>
-                            </div>
-                            <div className="flex items-baseline gap-2 mb-2">
-                                <h3 className="text-3xl font-black text-slate-900">3,492</h3>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-sm font-medium text-green-600">
-                                <TrendingUp className="w-4 h-4" /> <span>+5.2% from last month</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-500">
-                            <Users className="w-24 h-24 text-purple-600" />
-                        </div>
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="bg-purple-50 p-2.5 rounded-lg text-purple-600">
-                                    <Users className="w-5 h-5" />
-                                </div>
-                                <span className="font-semibold text-slate-600">Active Users</span>
-                            </div>
-                            <div className="flex items-baseline gap-2 mb-2">
-                                <h3 className="text-3xl font-black text-slate-900">12,504</h3>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-sm font-medium text-amber-600">
-                                <Activity className="w-4 h-4" /> <span>+1.1% from last month</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 group-hover:-rotate-12 transition-transform duration-500">
-                            <Package className="w-24 h-24 text-amber-600" />
-                        </div>
-                        <div className="relative z-10">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="bg-amber-50 p-2.5 rounded-lg text-amber-600">
-                                    <Package className="w-5 h-5" />
-                                </div>
-                                <span className="font-semibold text-slate-600">Active Products</span>
-                            </div>
-                            <div className="flex items-baseline gap-2 mb-2">
-                                <h3 className="text-3xl font-black text-slate-900">458</h3>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-sm font-medium text-green-600">
-                                <TrendingUp className="w-4 h-4" /> <span>+24 new listings</span>
-                            </div>
-                        </div>
-                    </div>
+                    ))}
                 </div>
 
-                {/* Charts Section */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                    <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm lg:col-span-2">
-                        <h3 className="text-lg font-bold text-slate-800 mb-6">Revenue & User Growth</h3>
-                        <div className="h-[300px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={SALES_DATA} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                                    <defs>
-                                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#16a34a" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="#16a34a" stopOpacity={0} />
-                                        </linearGradient>
-                                        <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                        </linearGradient>
-                                    </defs>
-                                    <XAxis dataKey="name" stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                    <Tooltip
-                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                    />
-                                    <Area type="monotone" dataKey="sales" stroke="#16a34a" strokeWidth={3} fillOpacity={1} fill="url(#colorSales)" />
-                                    <Area type="monotone" dataKey="users" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorUsers)" />
-                                </AreaChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
+                    {/* Products by category */}
                     <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-                        <h3 className="text-lg font-bold text-slate-800 mb-6">Sales by Category</h3>
-                        <div className="h-[300px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={CATEGORY_DATA} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                    <XAxis dataKey="name" stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis stroke="#cbd5e1" fontSize={12} tickLine={false} axisLine={false} />
-                                    <Tooltip
-                                        cursor={{ fill: '#f8fafc' }}
-                                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                                    />
-                                    <Bar dataKey="value" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={40} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                        <h3 className="text-lg font-bold text-slate-800 mb-6">Products by Category</h3>
+                        <div className="h-[280px]">
+                            {stats && stats.byCategory.length > 0 ? (
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <BarChart data={stats.byCategory} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
+                                        <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                                        <Tooltip cursor={{ fill: "#f8fafc" }} contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }} />
+                                        <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={44}>
+                                            {stats.byCategory.map((_, i) => <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />)}
+                                        </Bar>
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="h-full flex items-center justify-center text-slate-400 text-sm">No data yet</div>
+                            )}
                         </div>
                     </div>
-                </div>
 
-                {/* Recent Activity Table */}
-                <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-                    <h3 className="text-lg font-bold text-slate-800 mb-6">Recent System Activity</h3>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="text-slate-500 font-medium text-sm border-b border-slate-100">
-                                    <th className="pb-3 px-4">Action</th>
-                                    <th className="pb-3 px-4">User</th>
-                                    <th className="pb-3 px-4">Role</th>
-                                    <th className="pb-3 px-4">Timestamp</th>
-                                </tr>
-                            </thead>
-                            <tbody className="text-sm">
-                                <tr className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                                    <td className="py-3 px-4 flex items-center gap-2 text-slate-900 font-medium">
-                                        <div className="w-2 h-2 rounded-full bg-green-500" /> New Seller Registered
-                                    </td>
-                                    <td className="py-3 px-4 text-slate-600">Ram KC</td>
-                                    <td className="py-3 px-4 text-slate-500">Farmer</td>
-                                    <td className="py-3 px-4 text-slate-400">2 minutes ago</td>
-                                </tr>
-                                <tr className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                                    <td className="py-3 px-4 flex items-center gap-2 text-slate-900 font-medium">
-                                        <div className="w-2 h-2 rounded-full bg-blue-500" /> Large Order Placed
-                                    </td>
-                                    <td className="py-3 px-4 text-slate-600">Hotel Annapurna</td>
-                                    <td className="py-3 px-4 text-slate-500">Buyer (B2B)</td>
-                                    <td className="py-3 px-4 text-slate-400">15 minutes ago</td>
-                                </tr>
-                                <tr className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                                    <td className="py-3 px-4 flex items-center gap-2 text-slate-900 font-medium">
-                                        <div className="w-2 h-2 rounded-full bg-amber-500" /> JTA Warning Issued
-                                    </td>
-                                    <td className="py-3 px-4 text-slate-600">System</td>
-                                    <td className="py-3 px-4 text-slate-500">Automated</td>
-                                    <td className="py-3 px-4 text-slate-400">1 hour ago</td>
-                                </tr>
-                                <tr className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                                    <td className="py-3 px-4 flex items-center gap-2 text-slate-900 font-medium">
-                                        <div className="w-2 h-2 rounded-full bg-purple-500" /> Payout Initiated
-                                    </td>
-                                    <td className="py-3 px-4 text-slate-600">Admin_01</td>
-                                    <td className="py-3 px-4 text-slate-500">Admin</td>
-                                    <td className="py-3 px-4 text-slate-400">3 hours ago</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div className="mt-4 text-center">
-                        <button className="text-primary-600 font-semibold text-sm hover:text-primary-700 transition-colors">
-                            View Complete Activity Log <span className="ml-1">→</span>
-                        </button>
+                    {/* Order status summary */}
+                    <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm lg:col-span-2">
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-lg font-bold text-slate-800">Recent Orders</h3>
+                            <Link to="/orders" className="text-sm font-semibold text-primary-600 hover:text-primary-700">View all →</Link>
+                        </div>
+                        {loading ? (
+                            <p className="text-slate-400 text-sm py-8 text-center">Loading…</p>
+                        ) : recent.length === 0 ? (
+                            <p className="text-slate-400 text-sm py-8 text-center">No orders yet.</p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead>
+                                        <tr className="text-slate-400 border-b border-slate-100">
+                                            <th className="pb-3 pr-4 font-medium">Ref</th>
+                                            <th className="pb-3 pr-4 font-medium">Customer</th>
+                                            <th className="pb-3 pr-4 font-medium">Date</th>
+                                            <th className="pb-3 pr-4 font-medium">Total</th>
+                                            <th className="pb-3 font-medium">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recent.map((o) => (
+                                            <tr key={o.id} className="border-b border-slate-50 hover:bg-slate-50">
+                                                <td className="py-3 pr-4 font-semibold text-slate-800">{o.reference}</td>
+                                                <td className="py-3 pr-4 text-slate-600">{o.customerName}</td>
+                                                <td className="py-3 pr-4 text-slate-400">{fmtDate(o.createdAt)}</td>
+                                                <td className="py-3 pr-4 font-medium text-slate-800">{formatRs(o.total)}</td>
+                                                <td className="py-3"><span className={`px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${statusCls[o.status]}`}>{o.status}</span></td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
                 </div>
-
             </div>
         </div>
     );

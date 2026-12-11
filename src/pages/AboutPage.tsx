@@ -1,4 +1,4 @@
-import { Leaf, Award, Globe, Users, ShieldCheck, Sprout } from "lucide-react";
+import { Leaf, Award, Globe, ShieldCheck, Sprout, MessageCircle, Truck } from "lucide-react";
 import { motion } from "framer-motion";
 import { image } from "../hooks/useImage";
 
@@ -23,8 +23,8 @@ const FOUNDERS = [
     {
         initials: "PG",
         name: "Prakash Gurung",
-        role: "Head of JTA Consultations",
-        description: "An expert agronomist and certified JTA. Prakash ensures that our crops and livestock are raised following the highest scientific and ethical standards.",
+        role: "Head of Agronomy & Quality",
+        description: "An expert agronomist who ensures our crops and livestock are raised following the highest scientific and ethical standards.",
         image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=256&auto=format&fit=crop"
     }
 ];
@@ -36,19 +36,19 @@ const FEATURES = [
         description: "We eliminate the middlemen. You buy directly from our fields, ensuring maximum freshness and allowing us to maintain sustainable farming practices."
     },
     {
-        icon: Users,
-        title: "Expert JTA Consultations",
-        description: "Our platform features built-in access to Junior Technical Assistants (JTAs) who provide vital agricultural knowledge, ensuring high crop yield and livestock health."
+        icon: MessageCircle,
+        title: "Order on WhatsApp",
+        description: "Browse, fill your basket and confirm your order on WhatsApp — simple, personal and with no online payment required."
     },
     {
-        icon: Globe,
-        title: "Digital Ecosystem",
-        description: "A comprehensive digital ecosystem tailored to the Nepali agricultural sector. From catch-weight pricing to real-time inventory tracking, everything is handled digitally."
+        icon: Truck,
+        title: "Doorstep Delivery",
+        description: "Produce is harvested, packed and delivered fresh across the Kathmandu Valley — straight from our farm to your kitchen."
     },
     {
         icon: ShieldCheck,
-        title: "Role-Specific Dashboards",
-        description: "Custom-tailored experiences for Buyers, Sellers, Admins, and Consultants. Each user sees exactly the tools they need to succeed."
+        title: "Full Traceability",
+        description: "Every livestock item carries a unique UIN tracked from birth, so you always know exactly where your food comes from."
     }
 ];
 

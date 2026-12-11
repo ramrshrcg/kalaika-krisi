@@ -1,16 +1,16 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import CartPage from "./pages/CartPage";
 import ProductDetailPage from "./pages/ProductDetailPage";
 import MarketPage from "./pages/MarketPage";
-import TrainingPage from "./pages/TrainingPage";
 import SubscriptionsPage from "./pages/SubscriptionsPage";
+import ContactPage from "./pages/ContactPage";
+import FaqPage from "./pages/FaqPage";
+import TrackOrderPage from "./pages/TrackOrderPage";
 import InventoryPage from "./pages/InventoryPage";
 import OrdersPage from "./pages/OrdersPage";
-import ConsultationsPage from "./pages/ConsultationsPage";
+import InquiriesPage from "./pages/InquiriesPage";
 import DashboardPage from "./pages/DashboardPage";
 import SettingsPage from "./pages/SettingsPage";
 import AboutPage from "./pages/AboutPage";
@@ -22,6 +22,7 @@ import { ToastProvider } from "@/hooks/useToast";
 import { CartProvider } from "@/hooks/useCart";
 import { AuthProvider } from "@/hooks/useAuth";
 import { MainLayout } from "@/layouts/MainLayout";
+import { RequireStaff } from "@/components/RequireStaff";
 
 function App() {
     return (
@@ -31,30 +32,69 @@ function App() {
                     <CartProvider>
                         <MainLayout>
                             <Routes>
+                                {/* Public storefront */}
                                 <Route path="/" element={<HomePage />} />
-                                <Route path="/login" element={<LoginPage />} />
-                                <Route path="/register" element={<RegisterPage />} />
-                                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                                <Route path="/cart" element={<CartPage />} />
-                                <Route path="/product/:id" element={<ProductDetailPage />} />
                                 <Route path="/market" element={<MarketPage />} />
-                                <Route path="/training" element={<TrainingPage />} />
+                                <Route path="/product/:id" element={<ProductDetailPage />} />
                                 <Route path="/subscriptions" element={<SubscriptionsPage />} />
-                                <Route path="/inventory" element={<InventoryPage />} />
-                                <Route path="/orders" element={<OrdersPage />} />
-                                <Route path="/consultations" element={<ConsultationsPage />} />
-                                <Route path="/dashboard" element={<DashboardPage />} />
-                                <Route path="/settings" element={<SettingsPage />} />
+                                <Route path="/cart" element={<CartPage />} />
                                 <Route path="/about" element={<AboutPage />} />
+                                <Route path="/contact" element={<ContactPage />} />
+                                <Route path="/faq" element={<FaqPage />} />
+                                <Route path="/track" element={<TrackOrderPage />} />
                                 <Route path="/privacy" element={<PrivacyPage />} />
                                 <Route path="/terms" element={<TermsPage />} />
+
+                                {/* Staff */}
+                                <Route path="/login" element={<LoginPage />} />
+                                <Route
+                                    path="/dashboard"
+                                    element={
+                                        <RequireStaff roles={["admin"]}>
+                                            <DashboardPage />
+                                        </RequireStaff>
+                                    }
+                                />
+                                <Route
+                                    path="/inventory"
+                                    element={
+                                        <RequireStaff roles={["admin", "seller"]}>
+                                            <InventoryPage />
+                                        </RequireStaff>
+                                    }
+                                />
+                                <Route
+                                    path="/orders"
+                                    element={
+                                        <RequireStaff roles={["admin", "seller"]}>
+                                            <OrdersPage />
+                                        </RequireStaff>
+                                    }
+                                />
+                                <Route
+                                    path="/inquiries"
+                                    element={
+                                        <RequireStaff roles={["admin", "seller"]}>
+                                            <InquiriesPage />
+                                        </RequireStaff>
+                                    }
+                                />
+                                <Route
+                                    path="/settings"
+                                    element={
+                                        <RequireStaff roles={["admin", "seller"]}>
+                                            <SettingsPage />
+                                        </RequireStaff>
+                                    }
+                                />
+
                                 <Route path="*" element={<NotFoundPage />} />
                             </Routes>
                         </MainLayout>
                     </CartProvider>
                 </AuthProvider>
             </ToastProvider>
-        </Router >
+        </Router>
     );
 }
 

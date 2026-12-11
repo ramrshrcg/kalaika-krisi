@@ -1,0 +1,123 @@
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs";
+import bcrypt from "bcryptjs";
+import { SEED_PRODUCTS } from "./seed-products.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const serverRoot = path.resolve(__dirname, "..");
+
+const dbPath = process.env.DB_PATH
+  ? path.resolve(serverRoot, process.env.DB_PATH)
+  : path.resolve(serverRoot, "data", "kalika.db");
+
+// Make sure the containing folder exists.
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+export const db = new DatabaseSync(dbPath);
+
+db.exec(`
+  PRAGMA journal_mode = WAL;
+
+  CREATE TABLE IF NOT EXISTS products (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    name           TEXT NOT NULL,
+    price          INTEGER NOT NULL,
+    unit           TEXT NOT NULL DEFAULT '',
+    image          TEXT NOT NULL DEFAULT '',
+    category       TEXT NOT NULL DEFAULT 'Produce',
+    tag            TEXT NOT NULL DEFAULT '',
+    isCatchWeight  INTEGER NOT NULL DEFAULT 0,
+    estimatedWeight REAL,
+    uin            TEXT,
+    description    TEXT NOT NULL DEFAULT '',
+    stock          INTEGER NOT NULL DEFAULT 0,
+    active         INTEGER NOT NULL DEFAULT 1,
+    createdAt      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS orders (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference     TEXT NOT NULL UNIQUE,
+    customerName  TEXT NOT NULL,
+    phone         TEXT NOT NULL,
+    address       TEXT NOT NULL DEFAULT '',
+    note          TEXT NOT NULL DEFAULT '',
+    items         TEXT NOT NULL DEFAULT '[]',
+    total         INTEGER NOT NULL DEFAULT 0,
+    channel       TEXT NOT NULL DEFAULT 'web',
+    status        TEXT NOT NULL DEFAULT 'new',
+    createdAt     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS inquiries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    email       TEXT NOT NULL DEFAULT '',
+    phone       TEXT NOT NULL DEFAULT '',
+    subject     TEXT NOT NULL DEFAULT '',
+    message     TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'new',
+    createdAt   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    name         TEXT NOT NULL,
+    email        TEXT NOT NULL UNIQUE,
+    passwordHash TEXT NOT NULL,
+    role         TEXT NOT NULL DEFAULT 'seller',
+    createdAt    TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS sessions (
+    token     TEXT PRIMARY KEY,
+    userId    INTEGER NOT NULL,
+    expiresAt INTEGER NOT NULL,
+    createdAt TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// -- First-run seeding -------------------------------------------------------
+
+function seedProducts() {
+  const { count } = db.prepare("SELECT COUNT(*) AS count FROM products").get();
+  if (count > 0) return;
+
+  const insert = db.prepare(`
+    INSERT INTO products
+      (name, price, unit, image, category, tag, isCatchWeight, estimatedWeight, uin, description, stock)
+    VALUES
+      (@name, @price, @unit, @image, @category, @tag, @isCatchWeight, @estimatedWeight, @uin, @description, @stock)
+  `);
+  for (const p of SEED_PRODUCTS) insert.run(p);
+  console.log(`[db] Seeded ${SEED_PRODUCTS.length} products.`);
+}
+
+function seedUser(name, email, password, role) {
+  if (!email || !password) return;
+  const existing = db.prepare("SELECT id FROM users WHERE email = ?").get(email);
+  if (existing) return;
+  const passwordHash = bcrypt.hashSync(password, 10);
+  db.prepare(
+    "INSERT INTO users (name, email, passwordHash, role) VALUES (?, ?, ?, ?)"
+  ).run(name, email.toLowerCase(), passwordHash, role);
+  console.log(`[db] Created ${role} account: ${email}`);
+}
+
+export function seedDatabase() {
+  seedProducts();
+  seedUser(
+    process.env.ADMIN_NAME || "Farm Admin",
+    process.env.ADMIN_EMAIL || "admin@kalikakrishi.com.np",
+    process.env.ADMIN_PASSWORD || "REDACTED",
+    "admin"
+  );
+  seedUser(
+    process.env.SELLER_NAME || "Farm Seller",
+    process.env.SELLER_EMAIL || "farmer@kalikakrishi.com.np",
+    process.env.SELLER_PASSWORD || "REDACTED",
+    "seller"
+  );
+}
