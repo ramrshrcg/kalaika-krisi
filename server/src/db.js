@@ -108,16 +108,30 @@ function seedUser(name, email, password, role) {
 
 export function seedDatabase() {
   seedProducts();
-  seedUser(
-    process.env.ADMIN_NAME || "Farm Admin",
-    process.env.ADMIN_EMAIL || "admin@kalikakrishi.com.np",
-    process.env.ADMIN_PASSWORD || "REDACTED",
-    "admin"
-  );
-  seedUser(
-    process.env.SELLER_NAME || "Farm Seller",
-    process.env.SELLER_EMAIL || "farmer@kalikakrishi.com.np",
-    process.env.SELLER_PASSWORD || "REDACTED",
-    "seller"
-  );
+
+  // Staff accounts are created ONLY from environment variables — there is no
+  // hard-coded default password, so nothing sensitive ships in the repo.
+  if (process.env.ADMIN_PASSWORD) {
+    seedUser(
+      process.env.ADMIN_NAME || "Farm Admin",
+      process.env.ADMIN_EMAIL || "admin@example.com",
+      process.env.ADMIN_PASSWORD,
+      "admin"
+    );
+  }
+  if (process.env.SELLER_PASSWORD) {
+    seedUser(
+      process.env.SELLER_NAME || "Farm Seller",
+      process.env.SELLER_EMAIL || "seller@example.com",
+      process.env.SELLER_PASSWORD,
+      "seller"
+    );
+  }
+
+  const staffCount = db.prepare("SELECT COUNT(*) AS c FROM users").get().c;
+  if (staffCount === 0) {
+    console.warn(
+      "[db] No staff accounts exist. Set ADMIN_EMAIL + ADMIN_PASSWORD in your .env, then run `npm run seed`."
+    );
+  }
 }

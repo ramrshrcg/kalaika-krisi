@@ -62,8 +62,11 @@ Open http://localhost:5173.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First admin account (created on first run)     |
 | `SELLER_EMAIL`/`SELLER_PASSWORD` | First farmer/seller account                    |
 
-> **Change the default passwords before going live**, then log in and update
-> them again from **Settings → Security**.
+> There is **no default password** — staff accounts are created only from the
+> email/password you set in `.env`. Choose a strong password, keep your real
+> `.env` out of git (it's git-ignored), and you can change it later from
+> **Settings → Security**. If you start the server with no `ADMIN_PASSWORD`,
+> no staff account is created and the server logs a reminder.
 
 ---
 
