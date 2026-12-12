@@ -5,7 +5,13 @@
 // VITE_API_URL may be a full URL (http://localhost:4000) or just a host
 // (e.g. Render injects "kalika-krishi-api.onrender.com"); add https:// if the
 // scheme is missing, and trim any trailing slash.
-const RAW_API_URL = (import.meta.env.VITE_API_URL as string) || "http://localhost:4000";
+// When VITE_API_URL is unset we pick a sensible default: the hosted backend in
+// production builds, and the local dev server when running `vite dev`. Setting
+// VITE_API_URL always overrides this.
+const DEFAULT_API_URL = import.meta.env.DEV
+  ? "http://localhost:4000"
+  : "https://kalika-krishi-api.onrender.com";
+const RAW_API_URL = (import.meta.env.VITE_API_URL as string) || DEFAULT_API_URL;
 const API_URL = (/^https?:\/\//.test(RAW_API_URL) ? RAW_API_URL : `https://${RAW_API_URL}`).replace(
   /\/$/,
   ""
